@@ -1,0 +1,642 @@
+# absensi
+APLIKASI ABSENSI 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Outbound - Absensi & Lembur</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --border: #1f2937;
+      --grid: #94a3b8;
+      --hdr-gray: #cbd5e1;
+      --yellow: #ffff00;
+      --cyan: #00ffff;
+      --red: #ef4444;
+      --orange: #f59e0b;
+      --green: #22c55e;
+      --teal: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #0f172a; }
+
+    .topbar {
+      background: #0f172a; color: #fff; padding: 10px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700;
+    }
+    .container { padding: 16px; max-width: 100%; }
+
+    .header-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .header-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .header-top h1 { margin: 0; font-size: 20px; }
+    .header-top p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    button, select, input.ctrl, label.btn {
+      padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 7px;
+      background: #fff; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    input.ctrl { width: 88px; cursor: text; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button.success { background: #16a34a; color: #fff; border-color: #16a34a; }
+    button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+    .filters-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+    .kpi-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .kpi-pill {
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border: 1px solid #cbd5e1; border-radius: 9px; background: #f8fafc; font-size: 12px;
+    }
+    .kpi-pill b { display: block; font-size: 13px; }
+
+    .section-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;
+    }
+    .tab-wrap {
+      display: inline-flex; align-items: center; border: 1px solid #cbd5e1;
+      border-radius: 7px; background: #fff; overflow: hidden;
+    }
+    .tab-wrap.active { border-color: #0f172a; background: #0f172a; }
+    .tab-wrap .tab-btn {
+      border: none; border-radius: 0; background: transparent;
+      padding: 7px 10px; color: inherit;
+    }
+    .tab-wrap.active .tab-btn { color: #fff; }
+    .tab-mini {
+      border: none; border-left: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 0; background: transparent; padding: 7px 6px;
+      font-size: 11px; line-height: 1; color: #475569;
+    }
+    .tab-wrap.active .tab-mini { color: #e2e8f0; }
+    .tab-mini:hover { background: rgba(148, 163, 184, 0.22); }
+    .tab-mini.del:hover { background: #fee2e2; color: #991b1b; }
+
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    .chart-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px;
+    }
+    .chart-card h3 { margin: 0 0 10px; font-size: 14px; }
+
+    .card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 12px; margin-bottom: 14px; overflow-x: auto;
+    }
+    table { border-collapse: collapse; width: max-content; font-size: 11px; }
+    th, td { border: 1px solid var(--grid); text-align: center; padding: 3px 4px; min-width: 24px; }
+    .title-absen { background: var(--yellow); font-size: 13px; font-weight: 800; border: 2px solid var(--border); }
+    .title-lembur { background: var(--teal); font-size: 13px; font-weight: 800; border: 2px solid var(--border); }
+    .hdr-main { background: var(--hdr-gray); border: 1.5px solid var(--border); }
+    .month-hdr { background: var(--yellow); border: 1.5px solid var(--border); }
+    .sun-hdr, .sun-cell { background: var(--red); color: #fff; }
+    .sun-cell { cursor: not-allowed; }
+
+    .col-no { min-width: 34px; }
+    .col-nama { min-width: 100px; text-align: left; padding-left: 6px; }
+    .col-pos { min-width: 84px; font-style: italic; }
+
+    .st-H { background: #fff; font-weight: 700; }
+    .st-S { background: var(--cyan); font-weight: 700; }
+    .st-I { background: var(--yellow); font-weight: 700; }
+    .st-A { background: var(--red); color: #fff; font-weight: 700; }
+    .st-ST { background: var(--orange); font-weight: 700; }
+
+    .k-H { background: var(--green); }
+    .k-S { background: var(--cyan); }
+    .k-I { background: var(--yellow); }
+    .k-A { background: var(--red); color: #fff; }
+    .k-ST { background: var(--orange); }
+
+    td.abs-cell { cursor: pointer; user-select: none; }
+    td.editable:focus { outline: 2px solid #2563eb; background: #eff6ff; }
+
+    .add-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;
+    }
+    .add-bar input, .add-bar select { padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 12px; }
+    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; }
+    .legend span { padding: 2px 7px; border: 1px solid #64748b; border-radius: 4px; font-weight: 700; }
+    .footer-note { font-size: 12px; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; }
+
+    @media print {
+      .topbar, .actions, .filters-row, .section-tabs, .add-bar, .no-print { display: none; }
+      body, .container { background: #fff; padding: 0; }
+      .card, .chart-card, .header-card { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>TEAM OUTBOUND - ABSENSI &amp; LEMBUR</div>
+    <div id="topStatus">Tersimpan Otomatis</div>
+  </div>
+
+  <div class="container">
+    <div class="header-card">
+      <div class="header-top">
+        <div>
+          <h1>Absensi &amp; Lembur Team Outbound - Bulanan &amp; Tahunan</h1>
+          <p>Divisi Operational Outbound • Periode &amp; Bagian Terpisah per Bulan</p>
+        </div>
+        <div class="actions">
+          <button class="primary" onclick="document.getElementById('newName').focus()">+ Tambah Anggota</button>
+          <button class="success" onclick="exportMonthExcel()">Unduh Excel Bulanan</button>
+          <button class="success" onclick="exportAnnualExcel()">Unduh Rekap Tahunan Excel</button>
+          <button onclick="exportJSON()">Backup JSON</button>
+          <label class="btn">Import JSON <input type="file" accept=".json" hidden onchange="importJSON(event)" /></label>
+          <button onclick="window.print()">Cetak / PDF</button>
+          <button class="danger" onclick="resetSample()">Reset Contoh</button>
+        </div>
+      </div>
+
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Pilih Bulan: <select id="selMonth" onchange="render()"></select></label>
+          <label>Tahun: <input id="inpYear" class="ctrl" type="number" min="1990" max="2100" value="2020" onchange="render()" /></label>
+          <label>Periode Tanggal:
+            <select id="selMode" onchange="render()">
+              <option value="cutoff">Cut-off (26 Nov - 25 Des)</option>
+              <option value="calendar">Kalender (1 - akhir bulan)</option>
+            </select>
+          </label>
+        </div>
+        <div class="kpi-group">
+          <div class="kpi-pill"><span>Paling Rajin:</span><b id="kpiRajin">-</b></div>
+          <div class="kpi-pill"><span>Kehadiran Tim:</span><b id="kpiRate">0%</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-tabs" id="sectionTabs"></div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Grafik Karyawan Paling Rajin (Hadir H &amp; Jam Lembur)</h3>
+        <canvas id="chartRajin" height="170"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Grafik Tidak Masuk (Sakit, Izin, Alpa)</h3>
+        <canvas id="chartAbsen" height="170"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <table id="tblAbsensi"></table>
+      <div class="add-bar">
+        <b>+ Tambah Anggota Baru:</b>
+        <input id="newName" type="text" placeholder="Nama Anggota..." />
+        <select id="newPos">
+          <option value="PIC">PIC</option>
+          <option value="CHECKER" selected>CHECKER</option>
+          <option value="PACKER">PACKER</option>
+          <option value="FASILITATOR">FASILITATOR</option>
+          <option value="CREW">CREW</option>
+        </select>
+        <button class="primary" onclick="addMember()">+ Simpan Anggota</button>
+      </div>
+      <div class="legend">
+        <span class="st-H">H = Hadir</span>
+        <span class="st-S">S = Sakit</span>
+        <span class="st-I">I = Izin</span>
+        <span class="st-A">A = Alpa</span>
+        <span class="st-ST">ST = Set Hari</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <table id="tblLembur"></table>
+    </div>
+
+    <div class="footer-note">
+      <span id="footerMeta">Tersimpan di Local Storage • Backup Otomatis Aktif</span>
+      <span id="footerCount">Total Anggota: 0 Orang</span>
+    </div>
+  </div>
+
+<script>
+const KEY = "outbound_app_v4";
+const MONTHS = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
+const DAY_INIT = ["M","S","S","R","K","J","S"];
+const CYCLE = ["H","S","I","A","ST",""];
+const DEFAULT_SECTIONS = ["CHACKER & PACKER", "FASILITATOR", "CREW"];
+const DEFAULT_ROSTER = [
+  { name: "RISKI", pos: "PIC" },
+  { name: "ADITIYA", pos: "CHECKER" },
+  { name: "DENIS", pos: "CHECKER" },
+  { name: "ILHAM", pos: "CHECKER" },
+  { name: "INDRA", pos: "PACKER" },
+  { name: "RIDWAN", pos: "PACKER" },
+  { name: "AKIM", pos: "PACKER" }
+];
+
+let activeSection = DEFAULT_SECTIONS[0];
+let chartA = null, chartB = null;
+
+function loadDB() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (raw && raw.periods) {
+      if (!Array.isArray(raw.sections) || !raw.sections.length) raw.sections = [...DEFAULT_SECTIONS];
+      return raw;
+    }
+  } catch (_) {}
+  return { sections: [...DEFAULT_SECTIONS], periods: {} };
+}
+let db = loadDB();
+function saveDB() { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+function buildDays(y, m, mode) {
+  const out = [];
+  if (mode === "cutoff") {
+    const py = m === 0 ? y - 1 : y, pm = m === 0 ? 11 : m - 1;
+    const pTotal = new Date(py, pm + 1, 0).getDate();
+    for (let d = 26; d <= pTotal; d++) {
+      const dt = new Date(py, pm, d);
+      out.push({ mName: MONTHS[pm], dInit: DAY_INIT[dt.getDay()], t: d, sun: dt.getDay() === 0 });
+    }
+    for (let d = 1; d <= 25; d++) {
+      const dt = new Date(y, m, d);
+      out.push({ mName: MONTHS[m], dInit: DAY_INIT[dt.getDay()], t: d, sun: dt.getDay() === 0 });
+    }
+  } else {
+    const total = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= total; d++) {
+      const dt = new Date(y, m, d);
+      out.push({ mName: MONTHS[m], dInit: DAY_INIT[dt.getDay()], t: d, sun: dt.getDay() === 0 });
+    }
+  }
+  return out;
+}
+
+function periodKey(y, m, mode) { return `${y}-${String(m + 1).padStart(2, "0")}_${mode}`; }
+
+function ensureSectionData(y, m, mode, sec, seed = false) {
+  const pk = periodKey(y, m, mode);
+  const days = buildDays(y, m, mode);
+  if (!db.periods[pk]) db.periods[pk] = {};
+  if (!db.periods[pk][sec]) {
+    const baseRoster = sec === "CHACKER & PACKER" ? DEFAULT_ROSTER : [{ name: "ANGGOTA 1", pos: sec }];
+    db.periods[pk][sec] = baseRoster.map(r => {
+      const abs = days.map(d => d.sun ? "" : "H");
+      const lembur = days.map(d => d.sun ? "" : 0);
+      if (seed && sec === "CHACKER & PACKER" && y === 2020 && m === 11 && mode === "cutoff") {
+        for (let i = Math.max(0, days.length - 4); i < days.length; i++) { abs[i] = ""; lembur[i] = ""; }
+        const i29 = days.findIndex(d => d.mName === "NOVEMBER" && d.t === 29);
+        const i12 = days.findIndex(d => d.mName === "DESEMBER" && d.t === 12);
+        if (i29 >= 0 && ["RISKI","ILHAM","INDRA","RIDWAN","AKIM"].includes(r.name)) lembur[i29] = 1;
+        if (i12 >= 0 && r.name === "RISKI") lembur[i12] = 2;
+      }
+      return { name: r.name, pos: r.pos, abs, lembur };
+    });
+  }
+  return { pk, days, rows: db.periods[pk][sec] };
+}
+
+function initUI() {
+  const sel = document.getElementById("selMonth");
+  sel.innerHTML = MONTHS.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+  sel.value = "11";
+  if (!db.sections.includes(activeSection)) activeSection = db.sections[0];
+  ensureSectionData(2020, 11, "cutoff", activeSection, true);
+  saveDB();
+}
+
+function curCtx() {
+  const y = parseInt(document.getElementById("inpYear").value, 10) || 2020;
+  const m = Number(document.getElementById("selMonth").value);
+  const mode = document.getElementById("selMode").value;
+  return { y, m, mode, ...ensureSectionData(y, m, mode, activeSection, false) };
+}
+
+function renderTabs() {
+  const wrap = document.getElementById("sectionTabs");
+  wrap.innerHTML = db.sections.map((s, idx) => {
+    const isActive = s === activeSection;
+    const titleAttr = escAttr(s);
+    return `<div class="tab-wrap ${isActive ? 'active' : ''}" oncontextmenu="event.preventDefault(); renameSection(${idx})">
+      <button class="tab-btn" onclick="switchSectionByIndex(${idx})">${esc(s)}</button>
+      <button class="tab-mini" title="Edit nama bagian ${titleAttr}" onclick="event.stopPropagation(); renameSection(${idx})">✎</button>
+      <button class="tab-mini del" title="Hapus bagian ${titleAttr}" onclick="event.stopPropagation(); deleteSection(${idx})">×</button>
+    </div>`;
+  }).join("") + `<button onclick="addSection()">+ Bagian Baru</button>`;
+}
+
+function switchSectionByIndex(idx) {
+  if (!db.sections[idx]) return;
+  activeSection = db.sections[idx];
+  render();
+}
+
+function addSection() {
+  const name = prompt("Nama bagian/divisi baru (misal: LOGISTIK):");
+  if (!name) return;
+  const u = name.trim().toUpperCase();
+  if (!u) return;
+  if (!db.sections.includes(u)) db.sections.push(u);
+  activeSection = u;
+  render();
+}
+
+function renameSection(idx) {
+  const oldName = db.sections[idx];
+  if (!oldName) return;
+  const input = prompt(`Edit nama bagian "${oldName}":`, oldName);
+  if (input === null) return;
+  const newName = input.trim().toUpperCase();
+  if (!newName || newName === oldName) return;
+
+  const duplicateIdx = db.sections.findIndex((s, i) => i !== idx && s === newName);
+  if (duplicateIdx !== -1) {
+    alert(`Bagian "${newName}" sudah ada.`);
+    return;
+  }
+
+  db.sections[idx] = newName;
+
+  Object.keys(db.periods || {}).forEach(pk => {
+    const period = db.periods[pk];
+    if (!period || !Object.prototype.hasOwnProperty.call(period, oldName)) return;
+    if (Object.prototype.hasOwnProperty.call(period, newName)) {
+      period[newName] = [...period[newName], ...period[oldName]];
+    } else {
+      period[newName] = period[oldName];
+    }
+    delete period[oldName];
+
+    period[newName].forEach(row => {
+      if (row.pos === oldName) row.pos = newName;
+    });
+  });
+
+  if (activeSection === oldName) activeSection = newName;
+  saveDB();
+  render();
+}
+
+function deleteSection(idx) {
+  const name = db.sections[idx];
+  if (!name) return;
+  if (db.sections.length <= 1) {
+    alert("Minimal harus ada 1 bagian.");
+    return;
+  }
+  if (!confirm(`Hapus bagian "${name}" beserta seluruh data absensi & lemburnya di semua bulan?`)) return;
+
+  db.sections.splice(idx, 1);
+  Object.keys(db.periods || {}).forEach(pk => {
+    if (db.periods[pk]) delete db.periods[pk][name];
+  });
+
+  if (activeSection === name) {
+    activeSection = db.sections[Math.max(0, idx - 1)] || db.sections[0];
+  }
+  saveDB();
+  render();
+}
+
+function groupMonths(days) {
+  const g = [];
+  days.forEach(d => {
+    const last = g[g.length - 1];
+    if (last && last.name === d.mName) last.span++;
+    else g.push({ name: d.mName, span: 1 });
+  });
+  return g;
+}
+
+const cnt = (arr, st) => arr.filter(v => v === st).length;
+const sum = arr => arr.reduce((a, b) => a + (Number(b) || 0), 0);
+
+function render() {
+  if (!db.sections.includes(activeSection)) activeSection = db.sections[0] || DEFAULT_SECTIONS[0];
+  renderTabs();
+  const ctx = curCtx();
+  const groups = groupMonths(ctx.days);
+
+  // Absensi table
+  let aHtml = `
+    <tr><th colspan="${4 + ctx.days.length + 6}" class="title-absen">ABSENSI ${esc(activeSection)} (${MONTHS[ctx.m]} ${ctx.y})</th></tr>
+    <tr>
+      <th rowspan="4" class="hdr-main col-no">NO</th>
+      <th rowspan="4" class="hdr-main col-nama">NAMA</th>
+      <th rowspan="4" class="hdr-main col-pos">POSISI</th>
+      ${groups.map(g => `<th colspan="${g.span}" class="month-hdr">${g.name}</th>`).join("")}
+      <th colspan="6" class="hdr-main">KETERANGAN</th>
+      <th rowspan="4" class="hdr-main no-print">AKSI</th>
+    </tr>
+    <tr>
+      <th colspan="${ctx.days.length}" class="hdr-main">TANGGAL</th>
+      <th rowspan="3" class="hdr-main k-H">H</th><th rowspan="3" class="hdr-main k-S">S</th>
+      <th rowspan="3" class="hdr-main k-I">I</th><th rowspan="3" class="hdr-main k-A">A</th>
+      <th rowspan="3" class="hdr-main k-ST">ST</th><th rowspan="3" class="hdr-main">TOTAL<br>JAM LEMBUR</th>
+    </tr>
+    <tr>${ctx.days.map(d => `<th class="${d.sun ? 'sun-hdr' : 'hdr-main'}">${d.dInit}</th>`).join("")}</tr>
+    <tr>${ctx.days.map(d => `<th class="${d.sun ? 'sun-hdr' : 'hdr-main'}">${d.t}</th>`).join("")}</tr>
+  `;
+
+  ctx.rows.forEach((r, i) => {
+    const h = cnt(r.abs, "H"), s = cnt(r.abs, "S"), iz = cnt(r.abs, "I"), a = cnt(r.abs, "A"), st = cnt(r.abs, "ST"), tl = sum(r.lembur);
+    aHtml += `<tr>
+      <td>${i + 1}</td>
+      <td class="col-nama editable" contenteditable="true" onblur="editField(${i},'name',this.innerText)">${esc(r.name)}</td>
+      <td class="col-pos editable" contenteditable="true" onblur="editField(${i},'pos',this.innerText)">${esc(r.pos)}</td>
+      ${ctx.days.map((d, j) => d.sun ? `<td class="sun-cell"></td>` : `<td class="abs-cell ${r.abs[j] ? 'st-' + r.abs[j] : ''}" onclick="cycleStatus(${i},${j})" oncontextmenu="pickStatus(event,${i},${j})">${r.abs[j] || ""}</td>`).join("")}
+      <td><b>${h}</b></td><td>${s}</td><td>${iz}</td><td>${a}</td><td>${st}</td><td><b>${tl}</b></td>
+      <td class="no-print"><button class="danger" onclick="delMember(${i})">Hapus</button></td>
+    </tr>`;
+  });
+  document.getElementById("tblAbsensi").innerHTML = aHtml;
+
+  // Lembur table
+  let lHtml = `
+    <tr><th colspan="${3 + ctx.days.length}" class="title-lembur">LEMBUR ${esc(activeSection)} (${MONTHS[ctx.m]} ${ctx.y})</th></tr>
+    <tr>
+      <th rowspan="4" class="hdr-main col-no">NO</th><th rowspan="4" class="hdr-main col-nama">NAMA</th><th rowspan="4" class="hdr-main col-pos">POSISI</th>
+      ${groups.map(g => `<th colspan="${g.span}" class="month-hdr">${g.name}</th>`).join("")}
+    </tr>
+    <tr><th colspan="${ctx.days.length}" class="hdr-main">TANGGAL</th></tr>
+    <tr>${ctx.days.map(d => `<th class="${d.sun ? 'sun-hdr' : 'hdr-main'}">${d.dInit}</th>`).join("")}</tr>
+    <tr>${ctx.days.map(d => `<th class="${d.sun ? 'sun-hdr' : 'hdr-main'}">${d.t}</th>`).join("")}</tr>
+  `;
+  ctx.rows.forEach((r, i) => {
+    lHtml += `<tr>
+      <td>${i + 1}</td><td class="col-nama">${esc(r.name)}</td><td class="col-pos">${esc(r.pos)}</td>
+      ${ctx.days.map((d, j) => d.sun ? `<td class="sun-cell"></td>` : `<td class="editable" contenteditable="true" onblur="editLembur(${i},${j},this.innerText)">${r.lembur[j] === "" ? "" : (Number(r.lembur[j]) || 0)}</td>`).join("")}
+    </tr>`;
+  });
+  document.getElementById("tblLembur").innerHTML = lHtml;
+
+  updateKPI(ctx);
+  renderCharts(ctx);
+  document.getElementById("footerCount").textContent = `Total Anggota: ${ctx.rows.length} Orang`;
+  saveDB();
+}
+
+function updateKPI(ctx) {
+  if (!ctx.rows.length) {
+    document.getElementById("kpiRajin").textContent = "-";
+    document.getElementById("kpiRate").textContent = "0%";
+    return;
+  }
+  const ranked = [...ctx.rows].sort((a, b) => (cnt(b.abs, "H") - cnt(a.abs, "H")) || (sum(b.lembur) - sum(a.lembur)));
+  const top = ranked[0];
+  document.getElementById("kpiRajin").textContent = `${top.name} (${cnt(top.abs, "H")} H, ${sum(top.lembur)} Lembur)`;
+  const totalH = ctx.rows.reduce((acc, r) => acc + cnt(r.abs, "H"), 0);
+  const totalWork = ctx.rows.length * ctx.days.filter(d => !d.sun).length;
+  document.getElementById("kpiRate").textContent = totalWork ? `${Math.min(100, Math.round((totalH / totalWork) * 100))}%` : "0%";
+}
+
+function renderCharts(ctx) {
+  if (typeof Chart === "undefined") return;
+  const labels = ctx.rows.map(r => r.name);
+  const hData = ctx.rows.map(r => cnt(r.abs, "H"));
+  const lData = ctx.rows.map(r => sum(r.lembur));
+  const sData = ctx.rows.map(r => cnt(r.abs, "S"));
+  const iData = ctx.rows.map(r => cnt(r.abs, "I"));
+  const aData = ctx.rows.map(r => cnt(r.abs, "A"));
+
+  if (chartA) chartA.destroy();
+  chartA = new Chart(document.getElementById("chartRajin"), {
+    type: "bar",
+    data: { labels, datasets: [
+      { label: "Hadir (H)", data: hData, backgroundColor: "#22c55e" },
+      { label: "Jam Lembur", data: lData, backgroundColor: "#2563eb" }
+    ]},
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+
+  if (chartB) chartB.destroy();
+  chartB = new Chart(document.getElementById("chartAbsen"), {
+    type: "bar",
+    data: { labels, datasets: [
+      { label: "Sakit (S)", data: sData, backgroundColor: "#00ffff" },
+      { label: "Izin (I)", data: iData, backgroundColor: "#eab308" },
+      { label: "Alpa (A)", data: aData, backgroundColor: "#ef4444" }
+    ]},
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+function cycleStatus(i, j) {
+  const ctx = curCtx();
+  const cur = ctx.rows[i].abs[j] || "";
+  ctx.rows[i].abs[j] = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
+  render();
+}
+function pickStatus(e, i, j) {
+  e.preventDefault();
+  const ctx = curCtx();
+  const v = prompt("Kode (H, S, I, A, ST, kosong):", ctx.rows[i].abs[j] || "");
+  if (v === null) return;
+  const u = v.trim().toUpperCase();
+  if (!CYCLE.includes(u)) return alert("Gunakan H, S, I, A, ST, atau kosong.");
+  ctx.rows[i].abs[j] = u;
+  render();
+}
+function editField(i, field, val) {
+  const ctx = curCtx();
+  ctx.rows[i][field] = (val.trim() || (field === "pos" ? "CREW" : "ANGGOTA")).toUpperCase();
+  render();
+}
+function editLembur(i, j, val) {
+  const ctx = curCtx();
+  const t = val.trim();
+  ctx.rows[i].lembur[j] = t === "" ? "" : Math.max(0, Number(t.replace(",", ".")) || 0);
+  render();
+}
+function addMember() {
+  const name = document.getElementById("newName").value.trim().toUpperCase();
+  const pos = document.getElementById("newPos").value;
+  if (!name) return alert("Isi nama anggota.");
+  const ctx = curCtx();
+  ctx.rows.push({
+    name, pos,
+    abs: ctx.days.map(d => d.sun ? "" : "H"),
+    lembur: ctx.days.map(d => d.sun ? "" : 0)
+  });
+  document.getElementById("newName").value = "";
+  render();
+}
+function delMember(i) {
+  const ctx = curCtx();
+  if (!confirm(`Hapus ${ctx.rows[i].name}?`)) return;
+  ctx.rows.splice(i, 1);
+  render();
+}
+function resetSample() {
+  if (!confirm("Reset bagian ini ke contoh awal?")) return;
+  const ctx = curCtx();
+  delete db.periods[ctx.pk][activeSection];
+  ensureSectionData(ctx.y, ctx.m, ctx.mode, activeSection, true);
+  render();
+}
+
+function exportMonthExcel() {
+  const ctx = curCtx();
+  const html = `<html><head><meta charset="UTF-8"></head><body>${document.getElementById("tblAbsensi").outerHTML}<br><br>${document.getElementById("tblLembur").outerHTML}</body></html>`;
+  dl(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }), `absensi-${activeSection.replace(/\s+/g,"-")}-${ctx.y}-${String(ctx.m+1).padStart(2,"0")}.xls`);
+}
+
+function exportAnnualExcel() {
+  const ctx = curCtx();
+  const names = new Set(ctx.rows.map(r => r.name));
+  MONTHS.forEach((_, mIdx) => {
+    const pk = periodKey(ctx.y, mIdx, ctx.mode);
+    (db.periods[pk]?.[activeSection] || []).forEach(r => names.add(r.name));
+  });
+  const list = [...names];
+  const hdrM = MONTHS.map(m => `<th colspan="6">${m}</th>`).join("");
+  const hdrS = MONTHS.map(() => "<th>H</th><th>S</th><th>I</th><th>A</th><th>ST</th><th>LEMBUR</th>").join("");
+  const bodyRows = list.map((name, idx) => {
+    let tH=0,tS=0,tI=0,tA=0,tST=0,tL=0, pos="CREW";
+    const cells = MONTHS.map((_, mIdx) => {
+      const r = (db.periods[periodKey(ctx.y, mIdx, ctx.mode)]?.[activeSection] || []).find(x => x.name === name);
+      if (r) pos = r.pos;
+      const h = r ? cnt(r.abs,"H") : 0, s = r ? cnt(r.abs,"S") : 0, iz = r ? cnt(r.abs,"I") : 0, a = r ? cnt(r.abs,"A") : 0, st = r ? cnt(r.abs,"ST") : 0, l = r ? sum(r.lembur) : 0;
+      tH+=h; tS+=s; tI+=iz; tA+=a; tST+=st; tL+=l;
+      return `<td>${h}</td><td>${s}</td><td>${iz}</td><td>${a}</td><td>${st}</td><td>${l}</td>`;
+    }).join("");
+    return `<tr><td>${idx+1}</td><td>${esc(name)}</td><td>${esc(pos)}</td>${cells}<td><b>${tH}</b></td><td><b>${tS}</b></td><td><b>${tI}</b></td><td><b>${tA}</b></td><td><b>${tST}</b></td><td><b>${tL}</b></td></tr>`;
+  }).join("");
+  const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
+    <tr><th colspan="${3+MONTHS.length*6+6}">REKAP TAHUNAN ${esc(activeSection)} (${ctx.y})</th></tr>
+    <tr><th rowspan="2">NO</th><th rowspan="2">NAMA</th><th rowspan="2">POSISI</th>${hdrM}<th colspan="6">TOTAL ${ctx.y}</th></tr>
+    <tr>${hdrS}<th>H</th><th>S</th><th>I</th><th>A</th><th>ST</th><th>LEMBUR</th></tr>
+    ${bodyRows}
+  </table></body></html>`;
+  dl(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }), `rekap-tahunan-${activeSection.replace(/\s+/g,"-")}-${ctx.y}.xls`);
+}
+
+function exportJSON() { dl(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }), "backup-outbound.json"); }
+function importJSON(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { try { const p = JSON.parse(rd.result); if (!p.periods) throw 0; db = p; activeSection = db.sections?.[0] || DEFAULT_SECTIONS[0]; render(); } catch { alert("JSON tidak valid."); } };
+  rd.readAsText(f);
+}
+function dl(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function escAttr(s) { return esc(s).replace(/`/g, "&#96;"); }
+
+initUI();
+render();
+</script>
+</body>
+</html>
